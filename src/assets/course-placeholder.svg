@@ -1,25 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Course">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Course">
   <defs>
-    <linearGradient id="cp-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6255A1"/>
-      <stop offset="1" stop-color="#4EA1C9"/>
+    <linearGradient id="cd-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaf4ff"/>
+      <stop offset="1" stop-color="#cfe0ff"/>
     </linearGradient>
-    <linearGradient id="cp-sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+    <radialGradient id="cd-glow" cx=".5" cy=".42" r=".5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cd-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8cc6ff"/>
+      <stop offset="1" stop-color="#2f7de0"/>
+    </linearGradient>
+    <linearGradient id="cd-band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7de0"/>
+      <stop offset="1" stop-color="#1c5fc0"/>
+    </linearGradient>
+    <linearGradient id="cd-bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#9cc8ff" stop-opacity=".55"/>
     </linearGradient>
   </defs>
 
-  <rect width="400" height="300" fill="url(#cp-bg)"/>
-  <path d="M0 0 H400 V150 L0 240 Z" fill="url(#cp-sheen)"/>
+  <rect width="640" height="360" fill="url(#cd-bg)"/>
+  <ellipse cx="320" cy="160" rx="250" ry="150" fill="url(#cd-glow)"/>
 
-  <!-- Mortarboard, drawn body-first so the board sits on top of it -->
-  <g fill="#ffffff" opacity="0.82">
-    <path d="M152 138 L152 176 Q200 198 248 176 L248 138 Z" opacity="0.55"/>
-    <path d="M200 96 L288 132 L200 168 L112 132 Z"/>
-  </g>
-  <g stroke="#ffffff" stroke-opacity="0.82" fill="none" stroke-linecap="round">
-    <path d="M288 132 L288 172" stroke-width="6"/>
-  </g>
-  <circle cx="288" cy="182" r="9" fill="#ffffff" opacity="0.82"/>
+  <!-- Soft bubbles, the accent of the homepage handoff illustrations. -->
+  <circle cx="132" cy="96" r="22" fill="url(#cd-bubble)"/>
+  <circle cx="512" cy="250" r="30" fill="url(#cd-bubble)"/>
+  <circle cx="486" cy="92" r="11" fill="url(#cd-bubble)"/>
+  <circle cx="170" cy="262" r="9" fill="url(#cd-bubble)"/>
+
+  <!-- Mortarboard -->
+  <ellipse cx="320" cy="276" rx="112" ry="12" fill="#2f7de0" opacity=".16"/>
+  <path d="M250 168 V226 Q320 262 390 226 V168 L320 198 Z" fill="url(#cd-band)"/>
+  <path d="M250 226 Q320 262 390 226" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="3"/>
+  <path d="M320 86 L452 146 L320 206 L188 146 Z" fill="url(#cd-top)"/>
+  <path d="M320 96 L430 146 L320 132 L210 146 Z" fill="#ffffff" opacity=".28"/>
+  <!-- Tassel -->
+  <path d="M320 146 L414 168 V224" fill="none" stroke="#ffc564" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="320" cy="146" r="8" fill="#ffc564"/>
+  <path d="M406 222 h16 l4 30 h-24 Z" fill="#f5a524"/>
 </svg>
