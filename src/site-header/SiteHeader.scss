@@ -1,17 +1,20 @@
 // The site header. Identical in the learner-dashboard, account, profile and
 // learning forks; see the note at the top of SiteHeader.jsx.
 //
-// Values are measured from the LMS navbar (Indigo's extra/_header.scss plus
-// navbar-authenticated.html), so an MFE page and an LMS page draw the same bar.
+// Values are measured from the LMS navbar (the v4 header block in
+// lms/templates/main.html, on Indigo's markup), so an MFE page and an LMS page
+// draw the same bar.
 // Everything is scoped under .cs-header, and the few rules that fight the
 // global stylesheets (Indigo's `* { font-family: Inter !important }`,
 // Bootstrap's link and button styles) say so.
 
-$cs-secondary: #2848E4;
-$cs-secondary-dark: #1834BE;
-$cs-text: #374151;
-$cs-text-strong: #111827;
-$cs-hover-bg: #F2F7F8;
+// The v4 blues and ink the public pages use (2026-12-17 header redesign).
+$cs-secondary: #0668cf;
+$cs-secondary-dark: #0557ad;
+$cs-text: #101e39;
+$cs-text-strong: #101e39;
+$cs-hover-bg: #f2f5fa;
+$cs-focus: #0857aa;
 $cs-badge: #c32d3a;
 $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
 
@@ -20,8 +23,8 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   top: 0;
   z-index: 1030;
   background: #fff;
-  color: #222;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: $cs-text;
+  border-bottom: 1px solid #e6eaf0;
 
   // Outranks Indigo's `* { font-family: Inter !important }` on staging.
   &,
@@ -38,8 +41,8 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
 
   a:focus-visible,
   button:focus-visible {
-    outline: 2px solid $cs-secondary;
-    outline-offset: 2px;
+    outline: 3px solid $cs-focus;
+    outline-offset: 3px;
   }
 }
 
@@ -60,10 +63,17 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
 .cs-header__bar {
   display: flex;
   align-items: center;
-  max-width: 1600px;
   height: 64px;
   margin: 0 auto;
   padding: 0 15px;
+
+  // The v4 pages' content wrap, so the logo lines up with the page.
+  @media (min-width: $cs-desktop) {
+    width: 89%;
+    max-width: 1220px;
+    height: 80px;
+    padding: 0;
+  }
 }
 
 .cs-header__burger {
@@ -88,29 +98,44 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   align-items: center;
   flex: none;
 
+  // Below 992px (the 64px hamburger bar) the mark reads at ~123px.
   img {
     display: block;
-    height: 24px;
+    height: 44px;
     width: auto;
+    margin-left: -10px;
+  }
+
+  // LOGO_URL is the theme's logo.png: 300x91 with 22px of transparent padding
+  // on every side. At 62px tall the mark is ~173x32; the negative margin puts
+  // the mark, not the padding, on the content edge.
+  @media (min-width: $cs-desktop) {
+    img {
+      height: 62px;
+      margin-left: -15px;
+    }
   }
 }
 
 .cs-header__main {
   display: flex;
+  flex: 1;
+  justify-content: center;
   align-items: stretch;
+  min-width: 0;
   height: 100%;
-  margin-left: 38px;
+  margin: 0 24px;
 }
 
 .cs-header__tab {
   display: inline-flex;
   align-items: center;
-  margin-right: 16px;
-  padding: 20px 0;
+  margin: 0 19px;
+  padding: 0;
   border-bottom: 2px solid transparent;
   color: $cs-text !important;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: 15px;
+  line-height: 1;
   font-weight: 500;
 
   // Same as the LMS: hover and active share the underline.
@@ -118,12 +143,13 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   &:focus,
   &.is-active {
     border-bottom-color: $cs-secondary;
-    color: $cs-text-strong !important;
+    color: $cs-secondary !important;
   }
 }
 
 .cs-header__secondary {
   display: flex;
+  flex: none;
   align-items: center;
   margin-left: auto;
 }
@@ -133,10 +159,11 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 0 10px;
-  color: #222 !important;
+  margin: 0 11px;
+  color: $cs-text !important;
 
-  &:hover { opacity: 0.75; }
+  &:hover,
+  &:focus { color: $cs-secondary !important; }
 
   svg { display: block; }
 }
@@ -160,28 +187,28 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
 
 .cs-header__user {
   position: relative;
-  margin-left: 10px;
+  margin-left: 12px;
 }
 
 .cs-header__pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 38px;
+  gap: 6px;
+  height: 42px;
   margin: 0;
-  padding: 0 15px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: $cs-hover-bg;
   box-shadow: none;
-  color: $cs-secondary;
-  font-size: 14px;
+  color: $cs-text;
+  font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover,
-  &[aria-expanded='true'] { background: #E7F2F8; }
+  &[aria-expanded='true'] { background: #e8eef7; }
 
   svg { display: block; width: 8px; height: 8px; }
 }
@@ -193,7 +220,7 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   width: 224px;
   padding: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 14px;
   background: #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 
@@ -202,46 +229,49 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
 
 .cs-header__menu-item {
   display: block;
-  padding: 10px;
+  padding: 11px 16px;
   color: $cs-text !important;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 400;
 
   &:hover,
   &:focus {
     background: $cs-hover-bg;
-    color: $cs-text-strong !important;
+    color: $cs-secondary !important;
   }
 }
 
 .cs-header__auth {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 30px;
 }
 
+// "Register for free": a filled pill. "Sign in" (--text): plain ink text.
 .cs-header__btn {
   display: inline-flex;
   align-items: center;
-  height: 40px;
-  padding: 0 17px;
-  border: 1px solid $cs-secondary;
-  border-radius: 6px;
+  height: 46px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
   background: $cs-secondary;
   color: #fff !important;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 600;
 
   &:hover,
-  &:focus { background: $cs-secondary-dark; border-color: $cs-secondary-dark; }
+  &:focus { background: $cs-secondary-dark; }
 
-  &--outline {
-    background: #fff;
-    color: $cs-secondary !important;
+  &--text {
+    padding: 0;
+    background: none;
+    color: $cs-text !important;
 
     &:hover,
-    &:focus { background: #E7F2F8; border-color: $cs-secondary; }
+    &:focus { background: none; color: $cs-secondary !important; }
   }
 }
 

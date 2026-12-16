@@ -14,10 +14,13 @@
  * staging (Indigo's) did not match either. This is plain markup with its own
  * class names, so nothing swapped in at build time can restyle it.
  *
- * Measurements are taken from the LMS navbar: 64px bar, 24px logo, 14px/500
- * menu items with a 2px #2848E4 underline on the active one, 22px icons with a
- * red count badge, the username in a #F2F7F8 pill, a 224px dropdown, and the
- * hamburger layout below 992px.
+ * Measurements are taken from the LMS navbar (the v4 header styles in
+ * lms/templates/main.html, 2026-12-17): an 80px bar on the 89% / 1220px
+ * content wrap, the logo's mark ~173px wide, the main menu centred, 15px/500
+ * items with a 2px #0668cf underline on the active one, 22px icons with a red
+ * count badge, the username in a #f2f5fa pill, a 224px dropdown, "Register
+ * for free" as a filled #0668cf pill and "Sign in" as text, and the
+ * hamburger layout (64px bar) below 992px.
  */
 import React from 'react';
 import PropTypes from 'prop-types';
@@ -312,10 +315,12 @@ const SiteHeader = ({
             </>
           ) : (
             <div className="cs-header__auth">
-              <a className="cs-header__btn cs-header__btn--outline" href={lms(`/register${loginQuery}`)}>
+              <a className="cs-header__btn" href={lms(`/register${loginQuery}`)}>
                 {formatMessage(messages.register)}
               </a>
-              <a className="cs-header__btn" href={lms(`/login${loginQuery}`)}>{formatMessage(messages.signIn)}</a>
+              <a className="cs-header__btn cs-header__btn--text" href={lms(`/login${loginQuery}`)}>
+                {formatMessage(messages.signIn)}
+              </a>
             </div>
           )}
         </div>
