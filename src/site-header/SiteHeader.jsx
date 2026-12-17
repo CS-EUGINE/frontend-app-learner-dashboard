@@ -14,10 +14,16 @@
  * staging (Indigo's) did not match either. This is plain markup with its own
  * class names, so nothing swapped in at build time can restyle it.
  *
- * Measurements are taken from the LMS navbar: 64px bar, 24px logo, 14px/500
- * menu items with a 2px #2848E4 underline on the active one, 22px icons with a
- * red count badge, the username in a #F2F7F8 pill, a 224px dropdown, and the
- * hamburger layout below 992px.
+ * Below 992px the bar is 64px: the logo on the left, bell and cart when signed
+ * in, and a menu button on the right that opens MenuDrawer.jsx, the same
+ * drawer the LMS builds from its navbar (lms/templates/main.html).
+ *
+ * Measurements are taken from the LMS navbar (the v4 header styles in
+ * lms/templates/main.html, 2026-12-17): an 80px bar on the 89% / 1220px
+ * content wrap, the logo's mark ~173px wide, the main menu centred, 15px/500
+ * items with a 2px #0668cf underline on the active one, 22px icons with a red
+ * count badge, the username in a #f2f5fa pill, a 224px dropdown, "Register
+ * for free" as a filled #0668cf pill and "Sign in" as text.
  */
 import React from 'react';
 import PropTypes from 'prop-types';
@@ -27,6 +33,7 @@ import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import { AppContext } from '@edx/frontend-platform/react';
 
+import MenuDrawer from './MenuDrawer';
 import NotificationsDrawer from './NotificationsDrawer';
 import './SiteHeader.scss';
 
@@ -49,6 +56,9 @@ const messages = defineMessages({
   userMenu: { id: 'site-header.user-menu', defaultMessage: 'Account menu' },
   openMenu: { id: 'site-header.open-menu', defaultMessage: 'Open menu' },
   closeMenu: { id: 'site-header.close-menu', defaultMessage: 'Close menu' },
+  menu: { id: 'site-header.menu', defaultMessage: 'Menu' },
+  signedIn: { id: 'site-header.signed-in', defaultMessage: 'Signed in' },
+  yourAccount: { id: 'site-header.your-account', defaultMessage: 'Your account' },
   dashboard: { id: 'site-header.dashboard', defaultMessage: 'Dashboard' },
   profile: { id: 'site-header.profile', defaultMessage: 'Profile' },
   account: { id: 'site-header.account', defaultMessage: 'Account' },
@@ -101,14 +111,11 @@ const Chevron = () => (
     <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-const BurgerIcon = ({ open }) => (
+const BurgerIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-    {open
-      ? <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      : <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
+    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
   </svg>
 );
-BurgerIcon.propTypes = { open: PropTypes.bool.isRequired };
 
 /** Closes on a click outside `ref` or on Escape, returning focus to `returnTo`. */
 const useDismiss = (open, setOpen, ref, returnTo) => {
@@ -169,10 +176,12 @@ const SiteHeader = ({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const userRef = React.useRef(null);
   const userButton = React.useRef(null);
-  const headerRef = React.useRef(null);
   const burger = React.useRef(null);
   useDismiss(userOpen, setUserOpen, userRef, userButton);
-  useDismiss(mobileOpen, setMobileOpen, headerRef, burger);
+  const closeMobile = React.useCallback((returnFocus) => {
+    setMobileOpen(false);
+    if (returnFocus && burger.current) { burger.current.focus(); }
+  }, []);
 
   // Quicksand, as on every LMS page. Most MFEs do not load it themselves.
   React.useEffect(() => {
@@ -235,21 +244,9 @@ const SiteHeader = ({
     : formatMessage(messages.cart);
 
   return (
-    <header className={`cs-header${mobileOpen ? ' is-menu-open' : ''}`} ref={headerRef}>
+    <header className={`cs-header${mobileOpen ? ' is-menu-open' : ''}`}>
       <a className="cs-header__skip" href="#main">{formatMessage(messages.skip)}</a>
       <div className="cs-header__bar">
-        <button
-          type="button"
-          className="cs-header__burger"
-          ref={burger}
-          aria-expanded={mobileOpen}
-          aria-controls="cs-header-mobile"
-          aria-label={formatMessage(mobileOpen ? messages.closeMenu : messages.openMenu)}
-          onClick={() => setMobileOpen((open) => !open)}
-        >
-          <BurgerIcon open={mobileOpen} />
-        </button>
-
         <a className="cs-header__logo" href={lms('/')}>
           <img src={config.LOGO_URL} alt={formatMessage(messages.home)} />
         </a>
@@ -312,32 +309,49 @@ const SiteHeader = ({
             </>
           ) : (
             <div className="cs-header__auth">
-              <a className="cs-header__btn cs-header__btn--outline" href={lms(`/register${loginQuery}`)}>
+              <a className="cs-header__btn" href={lms(`/register${loginQuery}`)}>
                 {formatMessage(messages.register)}
               </a>
-              <a className="cs-header__btn" href={lms(`/login${loginQuery}`)}>{formatMessage(messages.signIn)}</a>
+              <a className="cs-header__btn cs-header__btn--text" href={lms(`/login${loginQuery}`)}>
+                {formatMessage(messages.signIn)}
+              </a>
             </div>
           )}
         </div>
+
+        {/* Below 992px: opens the drawer with every header link. */}
+        <button
+          type="button"
+          className="cs-header__burger"
+          ref={burger}
+          aria-expanded={mobileOpen}
+          aria-controls="cs-header-drawer"
+          aria-label={formatMessage(messages.openMenu)}
+          onClick={() => { setUserOpen(false); setMobileOpen((open) => !open); }}
+        >
+          <BurgerIcon />
+        </button>
       </div>
 
-      {/* Below 992px: every link in one list, as the LMS navbar's hamburger does. */}
-      <div className="cs-header__mobile" id="cs-header-mobile" hidden={!mobileOpen}>
-        {mainItems.map((item) => (
-          <a key={item.key} href={item.href} className={`cs-header__mobile-item${active === item.key ? ' is-active' : ''}`}>
-            {item.label}
-          </a>
-        ))}
-        {showUserMenu && userItems.map((item) => (
-          <a key={item.label} href={item.href} className="cs-header__mobile-item">{item.label}</a>
-        ))}
-        {!signedIn && (
-          <>
-            <a href={lms(`/register${loginQuery}`)} className="cs-header__mobile-item">{formatMessage(messages.register)}</a>
-            <a href={lms(`/login${loginQuery}`)} className="cs-header__mobile-item">{formatMessage(messages.signIn)}</a>
-          </>
-        )}
-      </div>
+      <MenuDrawer
+        isOpen={mobileOpen}
+        onClose={closeMobile}
+        logo={{ href: lms('/'), src: config.LOGO_URL, alt: formatMessage(messages.home) }}
+        mainItems={mainItems.map((item) => ({ ...item, active: active === item.key }))}
+        userItems={showUserMenu ? userItems : []}
+        username={signedIn && showUserMenu ? username : ''}
+        authItems={signedIn ? [] : [
+          { key: 'register', href: lms(`/register${loginQuery}`), label: formatMessage(messages.register) },
+          { key: 'sign-in', href: lms(`/login${loginQuery}`), label: formatMessage(messages.signIn) },
+        ]}
+        labels={{
+          menu: formatMessage(messages.menu),
+          close: formatMessage(messages.closeMenu),
+          main: formatMessage(messages.mainNav),
+          signedIn: formatMessage(messages.signedIn),
+          account: formatMessage(messages.yourAccount),
+        }}
+      />
 
       {withDrawer && (
         <NotificationsDrawer
