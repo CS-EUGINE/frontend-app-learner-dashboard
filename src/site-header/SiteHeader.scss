@@ -65,7 +65,7 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   align-items: center;
   height: 64px;
   margin: 0 auto;
-  padding: 0 15px;
+  padding: 0 20px;
 
   // The v4 pages' content wrap, so the logo lines up with the page.
   @media (min-width: $cs-desktop) {
@@ -80,13 +80,15 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   display: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: 0 8px 0 -8px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 4px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 12px;
   background: none;
+  box-shadow: none;
   color: $cs-text-strong;
   cursor: pointer;
 
@@ -98,12 +100,15 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   align-items: center;
   flex: none;
 
-  // Below 992px (the 64px hamburger bar) the mark reads at ~123px.
+  // Below 992px (the 64px bar) the mark reads at ~134px, as in the phone
+  // mockup and the LMS.
+  // max-width: some apps cap every img at 100%, which squeezed the mark.
   img {
     display: block;
-    height: 44px;
+    height: 48px;
     width: auto;
-    margin-left: -10px;
+    max-width: none;
+    margin-left: -12px;
   }
 
   // LOGO_URL is the theme's logo.png: 300x91 with 22px of transparent padding
@@ -275,51 +280,272 @@ $cs-desktop: 992px; // where the LMS navbar swaps to its hamburger
   }
 }
 
-.cs-header__mobile {
-  // Keep the 64px header in flow; the menu floats over the page beneath it.
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  max-height: calc(100vh - 64px);
-  max-height: calc(100dvh - 64px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-bottom: 2px solid $cs-secondary;
-  background: #fff;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
-
-  &[hidden] { display: none; }
-}
-
-.cs-header__mobile-item {
-  display: block;
-  padding: 16px;
-  color: $cs-text-strong !important;
-  font-size: 14px;
-  line-height: 20px;
-
-  &::after {
-    content: '\00BB';
-    padding-left: 6px;
-  }
-
-  &:hover,
-  &:focus,
-  &.is-active { background: $cs-hover-bg; }
-}
-
-// Below 992px: hamburger, logo, bell and cart, as the LMS navbar does. The
-// main items and the account menu move into the hamburger list.
+// Below 992px: logo, bell and cart, then the menu button, as the LMS navbar
+// does. The main items and the account menu move into the drawer.
 @media (max-width: #{$cs-desktop - 1}) {
   .cs-header__burger { display: inline-flex; }
   .cs-header__main,
   .cs-header__user,
   .cs-header__auth { display: none; }
+
+  .cs-header__icon {
+    width: 40px;
+    height: 40px;
+    margin: 0 2px;
+    border-radius: 12px;
+
+    &:hover,
+    &:focus { background: $cs-hover-bg; }
+  }
+  .cs-header__badge { top: 2px; right: -2px; }
 }
 
-// The list is only reachable from the hamburger, so hide it when the window
-// grows past the breakpoint with the menu still open.
-@media (min-width: $cs-desktop) {
-  .cs-header__mobile { display: none !important; }
+// ---- Mobile menu drawer ----------------------------------------------------
+// MenuDrawer.jsx, a portal on <body> (so not under .cs-header: it pins its
+// own font). The LMS draws the same drawer (lms/templates/main.html, "Mobile
+// menu drawer"): keep the two in step.
+$cs-drawer-duration: 260ms;
+
+.cs-header-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  visibility: hidden;
+  transition: visibility 0s linear $cs-drawer-duration;
+
+  &.is-open { visibility: visible; transition: none; }
+
+  &,
+  & * {
+    font-family: 'Quicksand', ui-sans-serif, system-ui, sans-serif !important;
+    box-sizing: border-box;
+  }
+
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { margin: 0; padding: 0; }
+
+  a,
+  a:hover,
+  a:focus { text-decoration: none; }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid $cs-focus;
+    outline-offset: -3px;
+  }
+}
+
+.cs-header-drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 30, 57, 0.5);
+  opacity: 0;
+  transition: opacity $cs-drawer-duration ease;
+
+  .is-open > & { opacity: 1; }
+}
+
+.cs-header-drawer__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 88vw);
+  background: #fff;
+  box-shadow: -12px 0 40px rgba(16, 30, 57, 0.18);
+  color: $cs-text;
+  transform: translateX(100%);
+  transition: transform $cs-drawer-duration cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  .is-open > & { transform: none; }
+  &:focus { outline: none; }
+}
+
+.cs-header-drawer__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e6eaf0;
+}
+
+.cs-header-drawer__logo {
+  display: block;
+
+  &:focus-visible { outline-offset: 2px !important; }
+
+  img {
+    display: block;
+    width: auto;
+    height: 48px;
+    margin: -12px 0 -12px -12px;
+  }
+}
+
+.cs-header-drawer__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  color: $cs-text;
+  cursor: pointer;
+
+  &:hover { background: $cs-hover-bg; }
+  &:focus-visible { outline-offset: 2px !important; }
+}
+
+.cs-header-drawer__body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cs-header-drawer__user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 20px 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: $cs-hover-bg;
+
+  > span:last-child { min-width: 0; }
+
+  strong {
+    display: block;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small { display: block; color: #5b6b85; font-size: 13px; }
+}
+
+.cs-header-drawer__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: $cs-secondary;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cs-header-drawer__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 22px 0 24px;
+  color: $cs-text !important;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+
+  svg { flex: none; color: #9fb0c6; }
+
+  &:hover,
+  &:focus-visible {
+    background: $cs-hover-bg;
+    color: $cs-secondary !important;
+
+    svg { color: $cs-secondary; }
+  }
+
+  &[aria-current='page'] {
+    background: #edf4ff;
+    color: $cs-secondary !important;
+
+    svg { color: $cs-secondary; }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 13px;
+      bottom: 13px;
+      left: 0;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: $cs-secondary;
+    }
+  }
+
+  &--small {
+    min-height: 48px;
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+.cs-header-drawer__label {
+  margin: 22px 24px 6px;
+  padding-top: 20px;
+  border-top: 1px solid #e6eaf0;
+  color: #5b6b85;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cs-header-drawer__foot {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  padding: 16px 20px 24px;
+  border-top: 1px solid #e6eaf0;
+}
+
+.cs-header-drawer__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  border: 1px solid $cs-secondary;
+  border-radius: 999px;
+  background: $cs-secondary;
+  color: #fff !important;
+  font-size: 16px;
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible { border-color: $cs-secondary-dark; background: $cs-secondary-dark; }
+  &:focus-visible { outline-offset: 2px !important; }
+
+  &--ghost {
+    border-color: #dfe5ee;
+    background: #fff;
+    color: $cs-text !important;
+
+    &:hover,
+    &:focus-visible { border-color: $cs-secondary; background: #fff; color: $cs-secondary !important; }
+  }
+}
+
+html.cs-drawer-open { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-header-drawer,
+  .cs-header-drawer__panel,
+  .cs-header-drawer__backdrop { transition: none; }
 }

@@ -126,12 +126,47 @@ describe('SiteHeader', () => {
     expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull();
   });
 
-  it('toggles the hamburger list', () => {
+  it('opens the menu drawer with the main and account menus, and Escape returns focus', () => {
+    renderHeader(learner, { unreadCount: 0, cartCount: 0, active: 'discover' });
+    const burger = screen.getByRole('button', { name: 'Open menu' });
+    const drawer = document.querySelector('.cs-header-drawer');
+    expect(drawer).not.toHaveClass('is-open');
+    fireEvent.click(burger);
+    expect(drawer).toHaveClass('is-open');
+    expect(burger).toHaveAttribute('aria-expanded', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Menu' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus();
+    const links = [...dialog.querySelectorAll('.cs-header-drawer__link')].map((a) => a.textContent);
+    expect(links).toEqual(['My courses', 'Discover', 'Scale-Up', 'Dashboard', 'Profile', 'Account', 'Purchase history', 'Logout']);
+    expect(screen.getByText('Discover', { selector: '.cs-header-drawer__link span' }).parentElement).toHaveAttribute('aria-current', 'page');
+    expect(dialog).toHaveTextContent('ana');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(drawer).not.toHaveClass('is-open');
+    expect(burger).toHaveAttribute('aria-expanded', 'false');
+    expect(burger).toHaveFocus();
+  });
+
+  it('closes the menu drawer from its close button and its backdrop', () => {
     renderHeader(learner, { unreadCount: 0, cartCount: 0 });
     const burger = screen.getByRole('button', { name: 'Open menu' });
+    const drawer = document.querySelector('.cs-header-drawer');
     fireEvent.click(burger);
-    expect(document.getElementById('cs-header-mobile')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+    expect(drawer).not.toHaveClass('is-open');
+    expect(burger).toHaveFocus();
+    fireEvent.click(burger);
+    fireEvent.click(document.querySelector('.cs-header-drawer__backdrop'));
+    expect(drawer).not.toHaveClass('is-open');
+  });
+
+  it('offers Register and Sign in in the drawer when signed out', () => {
+    renderHeader(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const buttons = [...document.querySelectorAll('.cs-header-drawer__btn')];
+    expect(buttons.map((a) => a.textContent)).toEqual(['Register for free', 'Sign in']);
+    expect(buttons[1].getAttribute('href')).toMatch(`${LMS}/login?next=`);
+    expect(document.querySelector('.cs-header-drawer__user')).toBeNull();
   });
 
   describe('with notificationsDrawer', () => {
