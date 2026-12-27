@@ -9,6 +9,22 @@
   z-index: 1040;
 }
 
+// Paragon's `.btn-primary:focus` sets `position: relative` (to place its focus
+// ring) and outranks the class above, so after the help dialog closes and
+// focus returns here, the button left the corner and stretched across the page.
+.btn.cloudswyft-faq-support__launcher {
+  &,
+  &:focus,
+  &.focus {
+    position: fixed;
+  }
+
+  &:focus::before,
+  &.focus::before {
+    border-radius: 999px;
+  }
+}
+
 .cloudswyft-faq-support__dialog {
   max-width: 42rem;
 }
