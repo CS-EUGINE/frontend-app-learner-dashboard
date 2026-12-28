@@ -549,3 +549,93 @@ html.cs-drawer-open { overflow: hidden; }
   .cs-header-drawer__panel,
   .cs-header-drawer__backdrop { transition: none; }
 }
+
+// ---- Logout question -------------------------------------------------------
+// LogoutDialog.jsx, a portal on <body> (so it pins its own font). The LMS draws
+// the same dialog (lms/templates/logout_dialog.html): keep the two in step.
+.cs-logout:not([open]) { display: none; }
+
+.cs-logout {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100vw - 32px));
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(10, 22, 48, 0.28);
+  color: #465876;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: start;
+
+  &,
+  & * {
+    font-family: 'Quicksand', ui-sans-serif, system-ui, sans-serif !important;
+    box-sizing: border-box;
+  }
+
+  &::backdrop { background: rgba(10, 22, 48, 0.5); }
+
+  .cs-logout__body { padding: 28px; }
+
+  .cs-logout__title {
+    margin: 0 0 8px;
+    padding: 0;
+    color: $cs-text;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+
+  .cs-logout__text {
+    margin: 0 0 24px;
+    color: #465876;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .cs-logout__actions { display: flex; gap: 12px; }
+
+  .cs-logout__btn {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid #dfe5ee;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: none;
+    color: $cs-text !important;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+
+    &:hover { border-color: $cs-secondary; color: $cs-secondary !important; }
+    &:focus-visible { outline: 3px solid $cs-focus; outline-offset: 2px; }
+  }
+
+  .cs-logout__btn--leave {
+    border-color: $cs-secondary;
+    background: $cs-secondary;
+    color: #fff !important;
+
+    &:hover,
+    &:active { border-color: $cs-secondary-dark; background: $cs-secondary-dark; color: #fff !important; }
+  }
+
+  @media (max-width: 359px) {
+    .cs-logout__actions { flex-direction: column; }
+    .cs-logout__btn { flex: none; }
+  }
+}

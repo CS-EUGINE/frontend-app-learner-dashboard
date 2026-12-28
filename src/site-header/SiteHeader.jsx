@@ -2,8 +2,9 @@
  * The site header, the same on every MFE and matching the LMS navbar.
  *
  * ONE COMPONENT, FOUR COPIES. This folder (SiteHeader.jsx/.scss and the
- * NotificationsDrawer.jsx/.scss it can open) is identical in frontend-app-learner-dashboard, -account, -profile and
- * -learning. Change it in one, copy it to the other three, and check with
+ * MenuDrawer, NotificationsDrawer and LogoutDialog it can open) is identical in
+ * frontend-app-learner-dashboard, -account, -profile and -learning. Change it
+ * in one, copy it to the other three, and check with
  * `md5sum mfes/frontend-app-*\/src/site-header/*`. The LMS side is
  * header/navbar-authenticated.html and header/user_dropdown.html in the
  * Indigo theme; the items, their order and the look must stay in step with it.
@@ -17,6 +18,10 @@
  * Below 992px the bar is 64px: the logo on the left, bell and cart when signed
  * in, and a menu button on the right that opens MenuDrawer.jsx, the same
  * drawer the LMS builds from its navbar (lms/templates/main.html).
+ *
+ * Logout, in the account menu and in that drawer, asks first (LogoutDialog.jsx,
+ * the LMS's lms/templates/logout_dialog.html). Its link is "#log-out", so
+ * opening it in a new tab loads this page there with the question open.
  *
  * Measurements are taken from the LMS navbar (the v4 header styles in
  * lms/templates/main.html, 2026-12-17): an 80px bar on the 89% / 1220px
@@ -33,6 +38,7 @@ import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import { AppContext } from '@edx/frontend-platform/react';
 
+import LogoutDialog, { canAskToLogOut } from './LogoutDialog';
 import MenuDrawer from './MenuDrawer';
 import NotificationsDrawer from './NotificationsDrawer';
 import './SiteHeader.scss';
@@ -66,9 +72,19 @@ const messages = defineMessages({
   authored: { id: 'site-header.authored', defaultMessage: 'Authored courses' },
   staff: { id: 'site-header.staff', defaultMessage: 'Staff dashboard' },
   logout: { id: 'site-header.logout', defaultMessage: 'Logout' },
+  logoutTitle: { id: 'site-header.logout-title', defaultMessage: 'Log out?' },
+  logoutText: { id: 'site-header.logout-text', defaultMessage: 'You will need to sign in again to continue.' },
+  logoutStay: { id: 'site-header.logout-stay', defaultMessage: 'Stay signed in' },
+  logoutLeave: { id: 'site-header.logout-leave', defaultMessage: 'Log out' },
 });
 
+const LOGOUT_HASH = '#log-out';
+
 const lms = (path) => `${getConfig().LMS_BASE_URL}${path}`;
+
+/** Ctrl, Shift, Cmd or middle clicks open a new tab or window: leave those to the link. */
+const isPlainClick = (event) => event.button === 0
+  && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 /**
  * GET an LMS endpoint and hand one number from it to `setValue`. A failure
@@ -183,6 +199,43 @@ const SiteHeader = ({
     if (returnFocus && burger.current) { burger.current.focus(); }
   }, []);
 
+  // Logout asks first. Only where the header offers it at all.
+  const asksToLogOut = signedIn && showUserMenu && canAskToLogOut();
+  const [logoutOpen, setLogoutOpen] = React.useState(false);
+  const logoutOpener = React.useRef(null);
+  const askToLogOut = (event) => {
+    if (!isPlainClick(event)) { return; }
+    event.preventDefault();
+    // The desktop menu closes behind the question, so its button gets the
+    // focus back; the phone drawer stays open, so its link does.
+    const inUserMenu = userRef.current && userRef.current.contains(event.currentTarget);
+    logoutOpener.current = inUserMenu ? userButton.current : event.currentTarget;
+    setUserOpen(false);
+    setLogoutOpen(true);
+  };
+  const closeLogout = () => {
+    setLogoutOpen(false);
+    // Focusing a hidden element does nothing, so take the first that holds it.
+    [logoutOpener.current, userButton.current, burger.current].filter(Boolean).some((place) => {
+      place.focus();
+      return document.activeElement === place;
+    });
+    logoutOpener.current = null;
+  };
+  // Arrived through "Open in new tab": ask, and take the mark off the address
+  // so a refresh does not ask again.
+  React.useEffect(() => {
+    if (!asksToLogOut) { return undefined; }
+    const askFromAddress = () => {
+      if (window.location.hash !== LOGOUT_HASH) { return; }
+      window.history.replaceState(window.history.state, '', window.location.href.split('#')[0]);
+      setLogoutOpen(true);
+    };
+    askFromAddress();
+    window.addEventListener('hashchange', askFromAddress);
+    return () => window.removeEventListener('hashchange', askFromAddress);
+  }, [asksToLogOut]);
+
   // Quicksand, as on every LMS page. Most MFEs do not load it themselves.
   React.useEffect(() => {
     if (document.getElementById('cs-quicksand')) { return; }
@@ -219,13 +272,14 @@ const SiteHeader = ({
     ...(authored > 0 ? [{ href: lms('/authored-courses'), label: formatMessage(messages.authored) }] : []),
     // `administrator` is the JWT's name for is_staff.
     ...(authenticatedUser.administrator ? [{ href: lms('/staff'), label: formatMessage(messages.staff) }] : []),
-    { href: config.LOGOUT_URL, label: formatMessage(messages.logout) },
+    asksToLogOut
+      ? { href: LOGOUT_HASH, label: formatMessage(messages.logout), onClick: askToLogOut }
+      : { href: config.LOGOUT_URL, label: formatMessage(messages.logout) },
   ] : [];
 
   const handleBell = (event) => {
     // Only a plain click opens an in-page panel; new-tab clicks follow the link.
-    const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (!(onBellClick || withDrawer) || event.button !== 0 || modified) { return; }
+    if (!(onBellClick || withDrawer) || !isPlainClick(event)) { return; }
     event.preventDefault();
     setMobileOpen(false);
     if (onBellClick) {
@@ -301,7 +355,15 @@ const SiteHeader = ({
                   </button>
                   <div className="cs-header__menu" id="cs-header-user-menu" hidden={!userOpen}>
                     {userItems.map((item) => (
-                      <a key={item.label} className="cs-header__menu-item" href={item.href}>{item.label}</a>
+                      <a
+                        key={item.label}
+                        className="cs-header__menu-item"
+                        href={item.href}
+                        onClick={item.onClick}
+                        aria-haspopup={item.onClick ? 'dialog' : undefined}
+                      >
+                        {item.label}
+                      </a>
                     ))}
                   </div>
                 </div>
@@ -352,6 +414,20 @@ const SiteHeader = ({
           account: formatMessage(messages.yourAccount),
         }}
       />
+
+      {asksToLogOut && (
+        <LogoutDialog
+          isOpen={logoutOpen}
+          onClose={closeLogout}
+          logoutHref={config.LOGOUT_URL}
+          labels={{
+            title: formatMessage(messages.logoutTitle),
+            text: formatMessage(messages.logoutText),
+            stay: formatMessage(messages.logoutStay),
+            leave: formatMessage(messages.logoutLeave),
+          }}
+        />
+      )}
 
       {withDrawer && (
         <NotificationsDrawer
