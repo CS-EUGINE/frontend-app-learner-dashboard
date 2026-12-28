@@ -36,6 +36,7 @@ const itemShape = PropTypes.shape({
   href: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
   active: PropTypes.bool,
+  onClick: PropTypes.func,
 });
 
 const MenuDrawer = ({
@@ -156,7 +157,13 @@ const MenuDrawer = ({
               <ul aria-labelledby="cs-header-drawer-account">
                 {userItems.map((item) => (
                   <li key={item.label}>
-                    <a className="cs-header-drawer__link cs-header-drawer__link--small" href={item.href} onClick={followed}>
+                    <a
+                      className="cs-header-drawer__link cs-header-drawer__link--small"
+                      href={item.href}
+                      // An entry with its own click (Logout, which asks first) leaves the drawer open.
+                      onClick={item.onClick || followed}
+                      aria-haspopup={item.onClick ? 'dialog' : undefined}
+                    >
                       {item.label}
                     </a>
                   </li>

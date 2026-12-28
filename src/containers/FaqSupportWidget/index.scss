@@ -1,6 +1,5 @@
 .cloudswyft-faq-support__launcher {
   align-items: center;
-  border-radius: 999px;
   bottom: 1.5rem;
   box-shadow: 0 0.5rem 1.5rem rgb(18 53 107 / 25%);
   display: inline-flex;
@@ -12,7 +11,10 @@
 // Paragon's `.btn-primary:focus` sets `position: relative` (to place its focus
 // ring) and outranks the class above, so after the help dialog closes and
 // focus returns here, the button left the corner and stretched across the page.
+// `.btn` sets its own corner radius too, which could win over the pill shape.
 .btn.cloudswyft-faq-support__launcher {
+  border-radius: 999px;
+
   &,
   &:focus,
   &.focus {

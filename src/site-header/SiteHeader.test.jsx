@@ -169,6 +169,126 @@ describe('SiteHeader', () => {
     expect(document.querySelector('.cs-header-drawer__user')).toBeNull();
   });
 
+  describe('logging out', () => {
+    // jsdom has <dialog> but not its methods. These do what a browser does to
+    // the parts tested here; Tab, Escape and the page behind being inert were
+    // checked in a real browser.
+    const { prototype } = window.HTMLDialogElement;
+    beforeEach(() => {
+      prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+      prototype.close = function close() {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      };
+    });
+    afterEach(() => {
+      delete prototype.showModal;
+      delete prototype.close;
+      window.history.replaceState(null, '', '/');
+    });
+
+    const counts = { unreadCount: 0, cartCount: 0 };
+    const question = () => screen.queryByRole('dialog', { name: 'Log out?' });
+    const clickInMenu = (options) => {
+      fireEvent.click(screen.getByRole('button', { name: /Account menu/ }));
+      return fireEvent.click(screen.getByText('Logout', { selector: '.cs-header__menu-item' }), options);
+    };
+    const clickInDrawer = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+      return fireEvent.click(screen.getByText('Logout', { selector: '.cs-header-drawer__link' }));
+    };
+
+    it('asks first from the desktop menu, with the LMS wording', () => {
+      renderHeader(learner, counts);
+      expect(question()).toBeNull();
+      // False: the link was not followed.
+      expect(clickInMenu()).toBe(false);
+      expect(question()).toHaveAttribute('open');
+      expect(question()).toHaveAccessibleDescription('You will need to sign in again to continue.');
+      expect(screen.getByRole('button', { name: 'Stay signed in' })).toHaveFocus();
+      expect(screen.getByRole('link', { name: 'Log out' })).toHaveAttribute('href', `${LMS}/logout`);
+      expect(screen.getByRole('button', { name: /Account menu/ })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('"Stay signed in" closes it and focus returns to the username button', () => {
+      renderHeader(learner, counts);
+      clickInMenu();
+      fireEvent.click(screen.getByRole('button', { name: 'Stay signed in' }));
+      expect(question()).toBeNull();
+      expect(screen.getByRole('button', { name: /Account menu/ })).toHaveFocus();
+      // It can be asked again.
+      clickInMenu();
+      expect(question()).toHaveAttribute('open');
+    });
+
+    it('asks first from the phone menu, which stays open behind it', () => {
+      renderHeader(learner, counts);
+      expect(clickInDrawer()).toBe(false);
+      expect(question()).toHaveAttribute('open');
+      expect(document.querySelector('.cs-header-drawer')).toHaveClass('is-open');
+      fireEvent.click(screen.getByRole('button', { name: 'Stay signed in' }));
+      expect(question()).toBeNull();
+      expect(document.querySelector('.cs-header-drawer')).toHaveClass('is-open');
+      expect(screen.getByText('Logout', { selector: '.cs-header-drawer__link' })).toHaveFocus();
+    });
+
+    it('closes on a click outside, not on a click inside', () => {
+      renderHeader(learner, counts);
+      clickInMenu();
+      fireEvent.click(screen.getByText('Log out?'));
+      expect(question()).toHaveAttribute('open');
+      fireEvent.click(question());
+      expect(question()).toBeNull();
+    });
+
+    it('keeps Tab between its two buttons', () => {
+      renderHeader(learner, counts);
+      clickInMenu();
+      const stay = screen.getByRole('button', { name: 'Stay signed in' });
+      const leave = screen.getByRole('link', { name: 'Log out' });
+      fireEvent.keyDown(stay, { key: 'Tab' });
+      expect(leave).toHaveFocus();
+      fireEvent.keyDown(leave, { key: 'Tab' });
+      expect(stay).toHaveFocus();
+      fireEvent.keyDown(stay, { key: 'Tab', shiftKey: true });
+      expect(leave).toHaveFocus();
+    });
+
+    it('asks in the new tab when Logout is opened in one', () => {
+      const { unmount } = renderHeader(learner, counts);
+      const link = screen.getByText('Logout', { selector: '.cs-header__menu-item' });
+      expect(link).toHaveAttribute('href', '#log-out');
+      // True: left to the browser, which opens the tab.
+      expect(clickInMenu({ ctrlKey: true })).toBe(true);
+      expect(question()).toBeNull();
+      unmount();
+
+      window.history.replaceState(null, '', '/page?tab=1#log-out');
+      renderHeader(learner, counts);
+      expect(question()).toHaveAttribute('open');
+      // The mark is gone, so a refresh does not ask again.
+      expect(window.location.href).toMatch(/\/page\?tab=1$/);
+    });
+
+    it('has no Logout link and no question for a visitor, or without the account menu', () => {
+      window.history.replaceState(null, '', '/#log-out');
+      const { unmount } = renderHeader(null);
+      expect(screen.queryByText('Logout')).toBeNull();
+      expect(document.querySelector('dialog')).toBeNull();
+      unmount();
+      renderHeader(learner, { ...counts, showUserMenu: false });
+      expect(screen.queryByText('Logout')).toBeNull();
+      expect(document.querySelector('dialog')).toBeNull();
+    });
+
+    it('signs out at once in a browser without <dialog>, as before', () => {
+      delete prototype.showModal;
+      renderHeader(learner, counts);
+      expect(screen.getByText('Logout', { selector: '.cs-header__menu-item' })).toHaveAttribute('href', `${LMS}/logout`);
+      expect(document.querySelector('dialog')).toBeNull();
+    });
+  });
+
   describe('with notificationsDrawer', () => {
     it('opens the drawer on a plain bell click and shows the feed', async () => {
       renderHeader(learner, { notificationsDrawer: true });
